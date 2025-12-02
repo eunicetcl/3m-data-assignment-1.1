@@ -1,0 +1,30 @@
+version: 2
+
+models:
+  - name: stg_prices
+    description: "Normalized OHLCV facts for MAG7 tickers and benchmarks."
+    columns:
+      - name: ticker
+        tests: [not_null]
+      - name: trade_date
+        tests: [not_null, unique]
+      - name: close_price
+        tests: [not_null]
+  - name: stg_sentiment
+    description: "Daily sentiment facts from VIX and CNN Fear & Greed."
+    columns:
+      - name: source
+        tests: [not_null]
+      - name: sentiment_date
+        tests: [not_null]
+      - name: value
+        tests: [not_null]
+  - name: stg_news
+    description: "Unified news feed from Google News and CNBC RSS."
+    columns:
+      - name: headline
+        tests: [not_null]
+      - name: url
+        tests: [not_null, unique]
+      - name: published_at
+        tests: [not_null]

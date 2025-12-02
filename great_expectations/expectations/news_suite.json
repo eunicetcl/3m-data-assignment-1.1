@@ -1,0 +1,11 @@
+{
+  "expectation_suite_name": "news_suite",
+  "ge_cloud_id": null,
+  "expectations": [
+    {"expectation_type": "expect_table_row_count_to_be_greater_than", "kwargs": {"value": 0}},
+    {"expectation_type": "expect_column_values_to_not_be_null", "kwargs": {"column": "headline"}},
+    {"expectation_type": "expect_column_values_to_not_be_null", "kwargs": {"column": "published_at"}},
+    {"expectation_type": "expect_column_value_lengths_to_be_between", "kwargs": {"column": "headline", "min_value": 5}}
+  ],
+  "meta": {"notes": "News feed checks covering presence of headlines and timestamps"}
+}

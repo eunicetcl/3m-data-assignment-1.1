@@ -1,0 +1,12 @@
+# Core list of tickers used across extractors
+mag7:
+  - AAPL
+  - MSFT
+  - GOOGL
+  - AMZN
+  - META
+  - TSLA
+  - NVDA
+benchmarks:
+  - SPY
+  - QQQ

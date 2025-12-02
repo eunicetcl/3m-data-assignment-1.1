@@ -1,0 +1,169 @@
+version: 1
+project_id: market-intel-pipeline
+default_environment: dev
+
+files:
+  - name: mag7_tickers
+    path: configs/assets/mag7.yaml
+
+plugins:
+  extractors:
+    - name: tap-yfinance
+      namespace: tap_yfinance
+      pip_url: tap-yfinance
+      config:
+        symbols: ${MAG7_TICKERS:-AAPL,MSFT,GOOGL,AMZN,META,TSLA,NVDA,SPY,QQQ}
+        start_date: ${PRICE_START_DATE:-2020-01-01}
+        end_date: null
+        interval: ${PRICE_INTERVAL:-1d}
+        adjust: true
+      select:
+        - "*"
+    - name: tap-vix-sentiment
+      namespace: tap_vix
+      label: VIX Index (REST)
+      variant: rest-api
+      pip_url: git+https://github.com/MeltanoLabs/tap-rest-api-msdk.git
+      config:
+        base_url: https://query1.finance.yahoo.com
+        pagination: none
+        auth_method: none
+        streams:
+          - name: vix_history
+            path: /v8/finance/chart/^VIX
+            params:
+              interval: 1d
+              range: ${VIX_RANGE:-6mo}
+            primary_keys: [date]
+            replication_method: INCREMENTAL
+            replication_key: date
+            schema:
+              properties:
+                date:
+                  type: [string]
+                close:
+                  type: [number, 'null']
+                open:
+                  type: [number, 'null']
+                high:
+                  type: [number, 'null']
+                low:
+                  type: [number, 'null']
+    - name: tap-fear-greed
+      namespace: tap_fear_greed
+      label: CNN Fear & Greed Index (REST)
+      variant: rest-api
+      pip_url: git+https://github.com/MeltanoLabs/tap-rest-api-msdk.git
+      config:
+        base_url: https://production.dataviz.cnn.io
+        auth_method: none
+        pagination: none
+        streams:
+          - name: fear_greed_daily
+            path: /fearandgreed/graphdata/$(date -u +%s)
+            primary_keys: [timestamp]
+            replication_method: INCREMENTAL
+            replication_key: timestamp
+            schema:
+              properties:
+                timestamp:
+                  type: [integer]
+                score:
+                  type: [number]
+                rating:
+                  type: [string]
+    - name: tap-news-rss
+      namespace: tap_news_rss
+      label: Market News RSS (Google & CNBC)
+      variant: rest-api
+      pip_url: git+https://github.com/MeltanoLabs/tap-rest-api-msdk.git
+      config:
+        base_url: https://news.google.com
+        auth_method: none
+        pagination: none
+        streams:
+          - name: google_finance
+            path: /rss/search
+            params:
+              q: "${NEWS_QUERY:-(${NEWS_TICKERS:-AAPL OR MSFT OR GOOGL OR AMZN OR META OR TSLA OR NVDA} ) stock market}"
+              when: ${NEWS_WINDOW:-1d}
+            hl: en-US
+            gl: US
+            ceid: US:en
+            primary_keys: [guid]
+            schema:
+              properties:
+                guid:
+                  type: [string]
+                title:
+                  type: [string]
+                link:
+                  type: [string]
+                pubDate:
+                  type: [string]
+                description:
+                  type: [string]
+          - name: cnbc_top
+            base_url: https://search.cnbc.com
+            path: /rs/search/combinedcms/view.xml
+            params:
+              partnerId: 2000
+              keywords: "${NEWS_QUERY:-MAG7 stocks}"
+            primary_keys: [link]
+            schema:
+              properties:
+                link:
+                  type: [string]
+                title:
+                  type: [string]
+                pubDate:
+                  type: [string]
+                description:
+                  type: [string]
+  loaders:
+    - name: target-bigquery
+      namespace: target_bigquery
+      pip_url: git+https://github.com/MeltanoLabs/target-bigquery.git
+      config:
+        project_id: ${BIGQUERY_PROJECT_ID}
+        dataset_id: ${BIGQUERY_DATASET}
+        location: ${BIGQUERY_LOCATION:-US}
+        add_metadata_columns: true
+        batch_size: 5000
+
+jobs:
+  - name: elt_prices
+    tasks:
+      - tap-yfinance target-bigquery
+  - name: elt_vix
+    tasks:
+      - tap-vix-sentiment target-bigquery
+  - name: elt_fear_greed
+    tasks:
+      - tap-fear-greed target-bigquery
+  - name: elt_news
+    tasks:
+      - tap-news-rss target-bigquery
+
+schedules: []
+
+environments:
+  - name: dev
+    config:
+      plugins:
+        loaders:
+          - name: target-bigquery
+            config:
+              dataset_id: ${BIGQUERY_DATASET:-market_intel_dev}
+    env:
+      MAG7_TICKERS: "AAPL,MSFT,GOOGL,AMZN,META,TSLA,NVDA,SPY,QQQ"
+      MELTANO_ENVIRONMENT: dev
+  - name: prod
+    config:
+      plugins:
+        loaders:
+          - name: target-bigquery
+            config:
+              dataset_id: ${BIGQUERY_DATASET:-market_intel}
+    env:
+      MELTANO_ENVIRONMENT: prod

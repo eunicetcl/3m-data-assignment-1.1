@@ -1,0 +1,18 @@
+{
+  "expectation_suite_name": "prices_suite",
+  "ge_cloud_id": null,
+  "expectations": [
+    {
+      "expectation_type": "expect_table_row_count_to_be_greater_than",
+      "kwargs": {"value": 0},
+      "meta": {"notes": "Ensure prices table is populated"}
+    },
+    {"expectation_type": "expect_column_values_to_not_be_null", "kwargs": {"column": "ticker"}},
+    {"expectation_type": "expect_column_values_to_not_be_null", "kwargs": {"column": "date"}},
+    {"expectation_type": "expect_column_values_to_be_of_type", "kwargs": {"column": "date", "type_": "DATE"}},
+    {"expectation_type": "expect_column_values_to_be_between", "kwargs": {"column": "close", "min_value": 0, "strict_min": true}, "meta": {"notes": "Close price should be positive"}}
+  ],
+  "meta": {
+    "notes": "Baseline Great Expectations for MAG7 prices loaded to BigQuery"
+  }
+}
