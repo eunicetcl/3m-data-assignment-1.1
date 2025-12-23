@@ -1,0 +1,40 @@
+config_version: 3.0
+
+plugins_directory: plugins/
+
+stores:
+  expectations_store:
+    class_name: ExpectationStore
+    store_backend:
+      class_name: InMemoryStoreBackend
+  validations_store:
+    class_name: ValidationsStore
+    store_backend:
+      class_name: InMemoryStoreBackend
+  checkpoint_store:
+    class_name: CheckpointStore
+    store_backend:
+      class_name: InMemoryStoreBackend
+  evaluation_parameter_store:
+    class_name: EvaluationParameterStore
+
+expectations_store_name: expectations_store
+validations_store_name: validations_store
+checkpoint_store_name: checkpoint_store
+evaluation_parameter_store_name: evaluation_parameter_store
+
+# BigQuery connection string should be provided via GX_BIGQUERY_CONN_STR environment variable,
+# e.g. bigquery://<project-id>
+datasources:
+  bigquery_default:
+    class_name: Datasource
+    execution_engine:
+      class_name: SqlAlchemyExecutionEngine
+      connection_string: ${GX_BIGQUERY_CONN_STR}
+    data_connectors:
+      runtime_connector:
+        class_name: RuntimeDataConnector
+        batch_identifiers:
+          - default_identifier_name
+
+config_variables_file_path: uncommitted/config_variables.yml
